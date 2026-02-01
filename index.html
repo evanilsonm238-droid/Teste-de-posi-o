@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draft Pro: Descubra sua Posição</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --secondary: #27ae60;
+            --dark: #1a1a1a;
+            --light: #f4f4f4;
+            --accent: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark);
+            color: var(--light);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #222;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        h1 { color: var(--primary); margin-bottom: 10px; }
+        p.subtitle { color: #888; margin-bottom: 30px; }
+
+        .quiz-step { display: none; }
+        .quiz-step.active { display: block; animation: fadeIn 0.5s; }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #333;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        button:hover { background: var(--secondary); transform: translateY(-2px); }
+
+        .progress-bar {
+            height: 6px;
+            background: #444;
+            margin-bottom: 30px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        #progress {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: 0.4s;
+        }
+
+        #result-card {
+            display: none;
+            padding: 20px;
+            background: #2c3e50;
+            border-radius: 10px;
+            border-left: 5px solid var(--primary);
+            margin-top: 20px;
+        }
+
+        .position-name {
+            font-size: 2rem;
+            color: var(--primary);
+            margin: 10px 0;
+            text-transform: uppercase;
+        }
+
+        .btn-restart {
+            background: var(--accent);
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 480px) {
+            .options-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-ui">
+        <h1>Draft Pro ⚽</h1>
+        <p class="subtitle">Descubra sua posição ideal no campo</p>
+        
+        <div class="progress-bar"><div id="progress"></div></div>
+
+        <div id="questionnaire">
+            </div>
+    </div>
+
+    <div id="result-card">
+        <h2>Sua posição ideal é:</h2>
+        <div class="position-name" id="best-pos"></div>
+        <p id="pos-desc"></p>
+        <button class="btn-restart" onclick="location.reload()">Refazer Teste</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "Qual é o seu pé dominante?",
+            options: [
+                { text: "Destro", weights: { lateral_dir: 5, ponta_dir: 3, volante: 1 } },
+                { text: "Canhoto", weights: { lateral_esq: 5, ponta_esq: 5, meia: 2 } },
+                { text: "Ambidestro", weights: { meia: 5, ponta_dir: 4, ponta_esq: 4, volante: 3 } }
+            ]
+        },
+        {
+            q: "Qual sua altura aproximada?",
+            options: [
+                { text: "Alto (+1,85m)", weights: { goleiro: 5, zagueiro: 5, centroavante: 4 } },
+                { text: "Médio", weights: { volante: 3, meia: 3, lateral: 2 } },
+                { text: "Baixo", weights: { ponta: 5, meia: 3, lateral: 3 } }
+            ]
+        },
+        {
+            q: "Como você define sua velocidade?",
+            options: [
+                { text: "Alta (Explosivo)", weights: { ponta: 5, lateral: 4, centroavante: 3 } },
+                { text: "Média", weights: { meia: 4, volante: 4, zagueiro: 2 } },
+                { text: "Baixa", weights: { goleiro: 5, zagueiro: 3 } }
+            ]
+        },
+        {
+            q: "Qual seu nível de resistência física?",
+            options: [
+                { text: "Inesgotável (Corro o jogo todo)", weights: { lateral: 5, volante: 5, meia: 4 } },
+                { text: "Moderada", weights: { zagueiro: 3, ponta: 3 } },
+                { text: "Explosão curta", weights: { centroavante: 5, goleiro: 2 } }
+            ]
+        },
+        {
+            q: "No que você é melhor defensivamente?",
+            options: [
+                { text: "Reflexos e Defesa", weights: { goleiro: 10 } },
+                { text: "Duelos e Desarmes", weights: { zagueiro: 6, volante: 5, lateral: 4 } },
+                { text: "Prefiro não defender", weights: { centroavante: 5, ponta: 4 } }
+            ]
+        },
+        {
+            q: "Como é seu passe e visão de jogo?",
+            options: [
+                { text: "Excelente (Maestro)", weights: { meia: 7, volante: 4 } },
+                { text: "Bom/Seguro", weights: { lateral: 3, zagueiro: 3 } },
+                { text: "Foco em finalizar", weights: { centroavante: 6, ponta: 4 } }
+            ]
+        },
+        {
+            q: "O que você prefere fazer em campo?",
+            options: [
+                { text: "Evitar gols a qualquer custo", weights: { goleiro: 8, zagueiro: 7 } },
+                { text: "Controlar o meio campo", weights: { meia: 8, volante: 7 } },
+                { text: "Atacar e fazer gols", weights: { centroavante: 8, ponta: 8 } },
+                { text: "Correr a lateral toda", weights: { lateral: 9 } }
+            ]
+        }
+    ];
+
+    const posData = {
+        goleiro: "Goleiro: A última barreira. Você tem bons reflexos e prefere a segurança do gol.",
+        zagueiro: "Zagueiro: O xerife. Forte no combate físico e mestre em neutralizar ataques.",
+        lateral: "Lateral: O motor do time. Muita resistência para apoiar o ataque e voltar para defender.",
+        volante: "Volante: O cão de guarda. Protege a defesa e tem um passe de saída de qualidade.",
+        meia: "Meia Armador: O cérebro. Visão de jogo privilegiada e passes que deixam os atacantes na cara do gol.",
+        ponta: "Ponta: O velocista. Habilidade um contra um, velocidade e cruzamentos perigosos.",
+        centroavante: "Centroavante: O matador. Senso de posicionamento e faro de gol apurado."
+    };
+
+    let currentStep = 0;
+    let scores = { goleiro: 0, zagueiro: 0, lateral: 0, volante: 0, meia: 0, ponta: 0, centroavante: 0, lateral_dir: 0, lateral_esq: 0, ponta_dir: 0, ponta_esq: 0 };
+
+    function initQuiz() {
+        const container = document.getElementById('questionnaire');
+        questions.forEach((q, index) => {
+            const div = document.createElement('div');
+            div.className = `quiz-step ${index === 0 ? 'active' : ''}`;
+            div.innerHTML = `<h3>${q.q}</h3><div class="options-grid">${q.options.map((opt, i) => 
+                `<button onclick="nextStep(${index}, ${i})">${opt.text}</button>`).join('')}</div>`;
+            container.appendChild(div);
+        });
+        updateProgress();
+    }
+
+    function nextStep(qIndex, optIndex) {
+        const weights = questions[qIndex].options[optIndex].weights;
+        for (let pos in weights) {
+            if (scores.hasOwnProperty(pos)) scores[pos] += weights[pos];
+        }
+
+        const steps = document.querySelectorAll('.quiz-step');
+        steps[currentStep].classList.remove('active');
+        currentStep++;
+
+        if (currentStep < questions.length) {
+            steps[currentStep].classList.add('active');
+            updateProgress();
+        } else {
+            showResult();
+        }
+    }
+
+    function updateProgress() {
+        const percent = (currentStep / questions.length) * 100;
+        document.getElementById('progress').style.width = percent + '%';
+    }
+
+    function showResult() {
+        // Ajuste de sub-posições para posições principais
+        scores.lateral += (scores.lateral_dir + scores.lateral_esq);
+        scores.ponta += (scores.ponta_dir + scores.ponta_esq);
+
+        let bestPos = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+        
+        document.getElementById('quiz-ui').style.display = 'none';
+        const card = document.getElementById('result-card');
+        card.style.display = 'block';
+        document.getElementById('best-pos').innerText = bestPos.replace('_', ' ');
+        document.getElementById('pos-desc').innerText = posData[bestPos] || posData[bestPos.split('_')[0]];
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
